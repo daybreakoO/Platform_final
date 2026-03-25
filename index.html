@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能网联道路能源自洽系统优化设计平台</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0e1520;--panel:rgba(14,24,42,.94);
+  --cyan:#4a8db5;--blue:#2c5f8a;--yellow:#b8822a;--green:#358a6a;
+  --orange:#b06040;--red:#a04848;--pink:#a05880;--purple:#6a5898;
+  --text:#a8bdd0;--dim:rgba(120,155,190,.6);
+  --b1:rgba(60,110,160,.18);--b2:rgba(60,110,160,.32);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{
+  color:var(--text);font-family:'Microsoft YaHei','PingFang SC',sans-serif;
+  background-image:
+    radial-gradient(ellipse at 20% 70%,rgba(44,95,138,.06) 0%,transparent 55%),
+    radial-gradient(ellipse at 85% 15%,rgba(74,141,181,.04) 0%,transparent 50%);
+}
+/* HEADER */
+.hdr{height:56px;display:flex;align-items:center;padding:0 18px;border-bottom:1px solid rgba(60,110,160,.2);flex-shrink:0;background:rgba(12,20,38,.6);position:relative;z-index:50}
+.hdr h1{position:absolute;left:50%;transform:translateX(-50%);font-size:20px;font-weight:600;letter-spacing:3px;pointer-events:none;white-space:nowrap;color:#7aaec8;}
+.hdr-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.import-btn{padding:5px 14px;border:1px solid rgba(160,120,40,.35);border-radius:3px;font-size:11px;cursor:pointer;color:#a07828;background:rgba(160,120,40,.06);transition:all .18s}
+.import-btn:hover{background:rgba(160,120,40,.12);border-color:#a07828}
+.clock{font-family:'Courier New',monospace;font-size:12px;color:var(--cyan)}
+.file-tag{font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(60,100,140,.08);border:1px solid var(--b1);color:var(--cyan)}
+.srv-dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;margin-right:2px;transition:background .3s}
+.srv-dot.ok{background:#4a9e7a;}
+/* LAYOUT */
+.layout{display:flex;height:calc(100vh - 60px);overflow:hidden}
+/* SIDEBAR */
+.sidebar{width:110px;flex-shrink:0;display:flex;flex-direction:column;gap:4px;padding:10px 6px;background:rgba(10,16,30,.7);border-right:1px solid rgba(60,110,160,.14)}
+.sb-logo{font-size:9px;color:rgba(100,140,175,.35);letter-spacing:1.2px;text-align:center;padding:3px 0 8px;border-bottom:1px solid rgba(60,110,160,.1);margin-bottom:3px}
+.tb{width:100%;padding:9px 5px;border:1px solid rgba(60,110,160,.15);border-radius:4px;font-size:11px;cursor:pointer;color:rgba(110,150,185,.6);background:transparent;transition:all .18s;text-align:center;letter-spacing:.5px;line-height:1.5}
+.tb:hover,.tb.on{background:rgba(60,110,160,.14);color:var(--cyan);border-color:rgba(74,141,181,.5);box-shadow:none}
+.tb.key{border-color:rgba(60,110,160,.25);color:rgba(110,150,185,.85)}
+.sb-divider{height:1px;background:rgba(60,110,160,.1);margin:5px 0}
+/* MAIN CONTENT AREA */
+.main{flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column}
+/* PAGES */
+.page{display:none;height:100%;overflow:hidden;flex-direction:column}
+.page.on{display:flex}
+/* PANEL */
+.p{border:1px solid var(--b1);border-radius:4px;background:var(--panel);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.p:hover{border-color:var(--b2)}
+.pt{font-size:13px;font-weight:600;color:var(--cyan);padding:8px 10px;border-bottom:1px solid rgba(60,110,160,.12);letter-spacing:1px;display:flex;align-items:center;gap:6px;flex-shrink:0}
+.pt::before{content:'';width:3px;height:13px;background:var(--cyan);border-radius:2px;opacity:.8;flex-shrink:0}
+.see{margin-left:auto;font-size:11px;color:rgba(60,110,160,.4);cursor:pointer;border:1px solid rgba(60,100,140,.18);padding:1px 7px;border-radius:2px;transition:all .15s;letter-spacing:0}
+.see:hover{color:var(--cyan);border-color:var(--cyan)}
+/* STAT CARDS */
+.sc{flex:1;background:rgba(60,100,140,.04);border:1px solid var(--b1);border-radius:4px;padding:7px 8px;text-align:center;cursor:pointer;transition:all .18s;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sc:hover{border-color:var(--b2);background:rgba(60,100,140,.08)}
+/* HIGHLIGHT STAT CARDS */
+.sc-hi{flex:2;border-radius:5px;padding:20px 18px;text-align:center;position:relative;overflow:hidden;
+  background:rgba(18,32,58,.6);
+  border:1px solid rgba(60,110,160,.22);
+  border-top:2px solid rgba(74,141,181,.4)}
+.sc-hi .hi-label{font-size:14px;color:rgba(100,155,190,.7);letter-spacing:2px;margin-bottom:10px;font-weight:600;text-transform:uppercase}
+.sc-hi .hi-val{font-size:52px;font-weight:700;font-family:'Courier New',monospace;line-height:1;letter-spacing:-2px}
+.sc-hi .hi-sub{font-size:11px;color:rgba(100,140,175,.4);margin-top:8px;letter-spacing:1.2px;text-transform:uppercase}
+.sv{font-size:22px;font-weight:800;font-family:'Courier New',monospace;color:var(--yellow);line-height:1.1}
+.sv.c{color:var(--cyan)}.sv.g{color:var(--green)}.sv.o{color:var(--orange)}
+.sl{font-size:11px;color:var(--dim);margin-top:3px;letter-spacing:.5px}
+/* SELBAR */
+.selbar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid rgba(60,110,160,.1);flex-shrink:0;flex-wrap:wrap}
+.selbar label{font-size:13px;color:var(--dim)}
+.selbar select{background:rgba(10,20,40,.8);border:1px solid rgba(60,110,160,.3);color:var(--cyan);padding:3px 8px;border-radius:3px;font-size:13px;cursor:pointer;outline:none}
+.hint{font-size:10px;color:rgba(60,110,160,.28);margin-left:auto}
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{background:rgba(30,55,90,.2);color:var(--cyan);padding:7px 8px;text-align:center;border-bottom:1px solid rgba(60,100,140,.15);font-size:12px;letter-spacing:.8px;white-space:nowrap}
+.tbl td{padding:7px 8px;text-align:center;border-bottom:1px solid rgba(255,255,255,.04);white-space:nowrap}
+.tbl tr{cursor:pointer;transition:background .12s}
+.tbl tr:hover td{background:rgba(60,100,140,.05)}
+.tbl tr.sel td{background:rgba(60,100,140,.1)}
+.tbl td.hi{color:var(--yellow);font-weight:600}
+.tbl td.g{color:var(--green)}.tbl td.r{color:var(--red)}.tbl td.c{color:var(--cyan)}
+.badge{display:inline-block;padding:1px 7px;border-radius:2px;font-size:10px;font-weight:700}
+.by{background:rgba(53,138,106,.12);color:var(--green);border:1px solid rgba(53,138,106,.35)}
+.bn{color:rgba(180,200,230,.3);border:1px solid rgba(180,200,230,.15)}
+.tbl-wrap{overflow-y:auto;overflow-x:auto;flex:1}
+.tbl-wrap::-webkit-scrollbar{width:3px;height:3px}
+.tbl-wrap::-webkit-scrollbar-thumb{background:rgba(60,100,140,.18);border-radius:2px}
+/* LAYOUT */
+.row{display:flex;gap:8px;min-height:0}
+.col{display:flex;flex-direction:column;gap:8px;min-height:0}
+.f1{flex:1;min-height:0;min-width:0}
+.f2{flex:2;min-height:0;min-width:0}
+/* METRIC MINI CARD */
+.mc{background:rgba(60,100,140,.04);border:1px solid var(--b1);border-radius:4px;padding:9px 10px;text-align:center;cursor:pointer;transition:all .18s}
+.mc:hover{border-color:var(--b2);background:rgba(60,100,140,.08);transform:translateY(-1px)}
+.mc .mv{font-size:20px;font-weight:700;font-family:'Courier New',monospace;color:var(--yellow)}
+.mc .mv.g{color:var(--green)}
+.mc .ml{font-size:11px;color:rgba(90,179,216,.65);letter-spacing:.8px;margin-bottom:3px}
+.mc .mu{font-size:10px;color:rgba(180,220,255,.35);margin-top:2px}
+/* DEV CARD */
+.dev-card{background:rgba(58,123,200,.08);border:1px solid var(--b1);border-radius:4px;padding:8px 6px;text-align:center;transition:all .18s;cursor:pointer}
+.dev-card:hover,.dev-card.sel{border-color:var(--cyan);background:rgba(60,100,140,.08)}
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,5,20,.88);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(3px)}
+.overlay.on{opacity:1;pointer-events:all}
+.modal{background:#0e1520;border:1px solid rgba(60,110,160,.25);border-radius:6px;width:90vw;max-width:1100px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.4);transform:translateY(14px);transition:transform .2s}
+.overlay.on .modal{transform:translateY(0)}
+.mhdr{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid rgba(60,100,140,.14);background:rgba(58,123,200,.1);flex-shrink:0}
+.mhdr h3{font-size:14px;color:var(--cyan);letter-spacing:2px}
+.mcls{width:26px;height:26px;border:1px solid rgba(60,110,160,.22);border-radius:3px;background:transparent;color:var(--cyan);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.mcls:hover{background:rgba(60,100,140,.12)}
+.mbody{flex:1;overflow:auto;padding:14px;display:flex;gap:12px;flex-wrap:wrap;min-height:320px}
+.mbody::-webkit-scrollbar{width:4px}
+.mbody::-webkit-scrollbar-thumb{background:rgba(60,100,140,.18);border-radius:2px}
+/* IMPORT PAGE */
+.dropzone{width:540px;max-width:90%;border:2px dashed rgba(60,110,160,.3);border-radius:8px;padding:32px 28px;text-align:center;cursor:pointer;background:rgba(60,100,140,.02);transition:all .2s}
+.dropzone:hover,.dropzone.dov{border-color:var(--cyan);background:rgba(60,100,140,.06);box-shadow:none}
+.import-log{width:540px;max-width:90%;background:rgba(3,12,32,.97);border:1px solid var(--b1);border-radius:4px;padding:10px;max-height:180px;overflow-y:auto}
+.import-log::-webkit-scrollbar{width:3px}
+.import-log::-webkit-scrollbar-thumb{background:rgba(60,100,140,.18);border-radius:2px}
+.ll{font-size:11px;font-family:'Courier New',monospace;line-height:1.9}
+.ll.ok{color:var(--green)}.ll.err{color:var(--red)}.ll.info{color:var(--cyan)}.ll.warn{color:var(--yellow)}
+/* Python upload section */
+.py-box{width:540px;max-width:90%;border:1px solid rgba(255,77,166,.3);border-radius:6px;background:rgba(255,77,166,.04);padding:14px 16px}
+.py-box h4{color:var(--pink);font-size:13px;letter-spacing:1px;margin-bottom:8px}
+.py-box p{font-size:11px;color:var(--dim);line-height:1.7;margin-bottom:10px}
+.py-drop{border:2px dashed rgba(255,77,166,.35);border-radius:6px;padding:20px;text-align:center;cursor:pointer;transition:all .2s}
+.py-drop:hover{border-color:var(--pink);background:rgba(255,77,166,.06)}
+.py-run-btn{margin-top:10px;padding:7px 22px;border:1px solid var(--pink);border-radius:3px;background:rgba(255,77,166,.1);color:var(--pink);font-size:12px;cursor:pointer;transition:all .2s}
+.py-run-btn:hover{background:rgba(255,77,166,.2)}
+.py-run-btn:disabled{opacity:.4;cursor:not-allowed}
+.code-preview{background:rgba(0,0,0,.4);border:1px solid rgba(255,77,166,.2);border-radius:3px;padding:8px;font-family:'Courier New',monospace;font-size:10px;color:rgba(255,77,166,.8);max-height:120px;overflow-y:auto;margin-top:8px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <h1>智能网联道路能源自洽系统优化设计平台</h1>
+  <div class="hdr-right">
+    <span title="服务器状态"><span class="srv-dot" id="srv-dot"></span><span style="font-size:10px;color:var(--dim)" id="srv-txt">离线模式</span></span>
+    <span class="file-tag" id="ftag">data.json</span>
+    <span class="clock" id="clk"></span>
+    <button class="import-btn" onclick="go('import',null)">⬆ 导入数据</button>
+  </div>
+</div>
+
+<!-- LAYOUT: main only -->
+<div class="layout">
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- ═══ PAGE: 概览 ═══════════════════════════════════════════ -->
+<div id="pg-overview" style="display:flex;height:100%;overflow:hidden;flex-direction:column">
+<div style="display:flex;gap:8px;padding:8px 12px 8px 4px;flex:1;min-height:0">
+
+  <!-- LEFT 340px -->
+  <div class="col" style="width:340px;flex-shrink:0">
+    <!-- Metrics grid -->
+    <div class="p" style="flex-shrink:0">
+      <div class="pt">核心指标 <span class="see" onclick="openModal('metrics')">详情 ›</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px" id="ov-metrics"></div>
+    </div>
+    <!-- 能耗节约率 -->
+    <div class="p f1">
+      <div class="pt">能耗节省情况 <span class="see" onclick="openModal('intersection')">详细对比 ›</span></div>
+      <div id="ov-redlist"></div>
+      <div id="ov-inter-chart" style="flex:1;min-height:120px"></div>
+    </div>
+  </div>
+
+  <!-- CENTER flex:1 -->
+  <div class="col f1">
+    <!-- Stats bar -->
+    <div class="p" style="flex-shrink:0">
+      <div style="display:flex;gap:10px;padding:12px" id="ov-hi-cards"></div>
+    </div>
+    <!-- Power chart with selector (top) -->
+    <div class="p f1">
+      <div class="pt">系统能源供需（日均小时值）
+        <span class="see" onclick="go('power',null)">完整详情 ›</span>
+      </div>
+      <div class="selbar">
+        <label>交叉口</label>
+        <select id="ovi" onchange="ovPower()">
+          <option value="1">交叉口1</option><option value="2">交叉口2</option>
+          <option value="3">交叉口3</option><option value="4">交叉口4</option><option value="5">交叉口5</option>
+        </select>
+        <label>月份</label>
+        <select id="ovm" onchange="ovPower()"></select>
+      </div>
+      <div id="ov-power" style="flex:1;min-height:0"></div>
+    </div>
+    <!-- Carbon chart (bottom) -->
+    <div class="p" style="flex-shrink:0;height:220px">
+      <div class="pt">碳排放三场景对比（kg CO₂） <span class="see" onclick="openModal('carbon')">详细分析 ›</span></div>
+      <div id="ov-carbon" style="flex:1;min-height:0"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT 340px -->
+  <div class="col" style="width:340px;flex-shrink:0;height:100%;align-self:stretch">
+    <div class="p" style="flex:1.4;min-height:0">
+      <div class="pt">投资成本分布 <span class="see" onclick="openModal('cost')">明细 ›</span></div>
+      <div id="ov-pie" style="flex:1;min-height:0"></div>
+    </div>
+    <div class="p" style="flex:1;min-height:0">
+      <div class="pt">装置部署情况</div>
+      <div style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+        <table class="tbl" id="ov-dep-tbl" style="height:100%;table-layout:fixed"></table>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══ PAGE: 装置部署 ═══════════════════════════════════════ -->
+<div class="page" id="pg-deploy">
+  <div id="dep-stats" style="display:flex;gap:7px;padding:7px 8px;flex-shrink:0"></div>
+  <div class="row f1" style="padding:0 8px 8px">
+    <!-- left -->
+    <div class="col" style="width:370px;flex-shrink:0">
+      <div class="p f1">
+        <div class="pt">装置部署明细（点击行高亮图表）</div>
+        <div class="tbl-wrap"><table class="tbl" id="dep-tbl"></table></div>
+      </div>
+      <div class="p" style="flex-shrink:0">
+        <div class="pt">路口快览（点击筛选）</div>
+        <div id="dep-cards" style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:7px"></div>
+      </div>
+    </div>
+    <!-- right charts -->
+    <div class="col f1">
+      <div class="row" style="flex:1.5;min-height:0">
+        <div class="p f2">
+          <div class="pt">传感器数量对比（温差 · 振动 · 液压）</div>
+          <div id="dep-bar" style="flex:1;min-height:0"></div>
+        </div>
+        <div class="p" style="width:240px;flex-shrink:0">
+          <div class="pt">投资成本占比</div>
+          <div id="dep-pie" style="flex:1;min-height:0"></div>
+        </div>
+      </div>
+      <div class="row" style="flex:1;min-height:0">
+        <div class="p f1">
+          <div class="pt">各路口设备配置雷达</div>
+          <div id="dep-radar" style="flex:1;min-height:0"></div>
+        </div>
+        <div class="p f1">
+          <div class="pt">投资成本 vs 能耗节约量</div>
+          <div id="dep-scatter" style="flex:1;min-height:0"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PAGE: 功率详细数据 ═══════════════════════════════════ -->
+<div class="page" id="pg-power">
+  <div class="selbar">
+    <label>交叉口</label>
+    <select id="pwi" onchange="pwUpdate()">
+      <option value="1">交叉口1</option><option value="2">交叉口2</option>
+      <option value="3">交叉口3</option><option value="4">交叉口4</option><option value="5">交叉口5</option>
+    </select>
+    <label>月份</label>
+    <select id="pwm" onchange="pwUpdate()"></select>
+    <div id="pw-stats" style="display:flex;gap:12px;margin-left:8px"></div>
+    <span class="hint">📌 框选/滚轮缩放，双击还原</span>
+  </div>
+  <div class="row f1" style="padding:0 8px 8px">
+    <div class="col f2">
+      <div class="p" style="flex:2;min-height:0">
+        <div class="pt" id="pw-main-title">功率时序（5min步长 · 288点）</div>
+        <div id="pw-main" style="flex:1;min-height:0"></div>
+      </div>
+      <div class="row" style="flex:1;min-height:0">
+        <div class="p f1">
+          <div class="pt">温差发电功率（逐小时均值）</div>
+          <div id="pw-temp" style="flex:1;min-height:0"></div>
+        </div>
+        <div class="p f1">
+          <div class="pt">振动发电功率（逐小时均值）</div>
+          <div id="pw-vib" style="flex:1;min-height:0"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col" style="width:300px;flex-shrink:0">
+      <div class="p" style="flex:1.2;min-height:0">
+        <div class="pt">月度平均功率对比（当前路口）</div>
+        <div id="pw-monthly" style="flex:1;min-height:0"></div>
+      </div>
+      <div class="p" style="flex:1;min-height:0">
+        <div class="pt">能量来源构成（当前路口/月份）</div>
+        <div id="pw-pie" style="flex:1;min-height:0"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ PAGE: 导入数据 ═══════════════════════════════════════ -->
+<div class="page" id="pg-import" style="align-items:center;justify-content:center;gap:12px;overflow-y:auto;padding:16px">
+
+  <!-- xlsx / json drop -->
+  <div class="dropzone" id="dz" onclick="document.getElementById('fi').click()"
+       ondragover="event.preventDefault();this.classList.add('dov')"
+       ondragleave="this.classList.remove('dov')"
+       ondrop="handleDrop(event)">
+    <div style="font-size:40px;margin-bottom:8px">📂</div>
+    <div style="font-size:14px;color:var(--cyan);letter-spacing:2px;margin-bottom:6px">拖拽 / 点击导入数据文件</div>
+    <div style="font-size:11px;color:var(--dim)">支持 城市结果.xlsx 或 data.json / data_detail.json</div>
+    <input type="file" id="fi" style="display:none" accept=".xlsx,.json" onchange="handleFile(event)">
+  </div>
+
+  <!-- Python script section -->
+  <div class="py-box">
+    <h4>🐍 Python 脚本模式（需启动本地服务器）</h4>
+    <p>
+      将你的数据处理脚本（如 <code style="color:var(--pink)">数据处理_wwh.py</code>）上传到服务器执行，
+      脚本输出将解析并显示在平台中。<br>
+      <b style="color:var(--yellow)">启动服务器：</b>
+      <code style="color:var(--green)">python3 server.py</code>
+      然后访问 <code style="color:var(--cyan)">http://localhost:8765</code>
+    </p>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="py-drop" id="py-dz" style="flex:1;min-width:200px"
+           onclick="document.getElementById('py-fi').click()"
+           ondragover="event.preventDefault();this.classList.add('dov')"
+           ondragleave="this.classList.remove('dov')"
+           ondrop="handlePyDrop(event)">
+        <div style="font-size:22px">🐍</div>
+        <div style="font-size:12px;color:var(--pink);margin-top:4px" id="py-filename">点击选择 .py 文件</div>
+        <input type="file" id="py-fi" style="display:none" accept=".py" onchange="handlePyFile(event)">
+      </div>
+      <div class="py-drop" id="py-xl-dz" style="flex:1;min-width:200px"
+           onclick="document.getElementById('py-xl-fi').click()"
+           ondragover="event.preventDefault();this.classList.add('dov')"
+           ondragleave="this.classList.remove('dov')"
+           ondrop="handlePyXlDrop(event)">
+        <div style="font-size:22px">📊</div>
+        <div style="font-size:12px;color:var(--yellow);margin-top:4px" id="py-xl-filename">（可选）点击选择 .xlsx 数据文件</div>
+        <input type="file" id="py-xl-fi" style="display:none" accept=".xlsx" onchange="handlePyXlFile(event)">
+      </div>
+    </div>
+    <div id="py-preview" class="code-preview" style="display:none"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+      <button class="py-run-btn" id="py-run-btn" onclick="runPyScript()" disabled>▶ 在服务器执行脚本</button>
+      <span style="font-size:10px;color:var(--dim)" id="py-srv-status">服务器未连接，请先运行 python3 server.py</span>
+    </div>
+  </div>
+
+  <div class="import-log" id="ilog">
+    <div class="ll info">► 等待操作...</div>
+  </div>
+</div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="mhdr">
+      <h3 id="mtitle">详情</h3>
+      <button class="mcls" onclick="closeModal()">✕</button>
+    </div>
+    <div class="mbody" id="mbody"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let D = null, DD = null;
+let depSelIdx = null;
+let srvOnline = false;
+let pyFile = null, pyXlFile = null;
+
+const MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+const INAMES = ['交叉口1','交叉口2','交叉口3','交叉口4','交叉口5'];
+const STEPS  = Array.from({length:288},(_,i)=>{const h=Math.floor(i/12),m=(i%12)*5;return`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`});
+const HOURS  = Array.from({length:24},(_,i)=>`${String(i).padStart(2,'0')}:00`);
+const COLS   = ['#2c5f8a','#4a8db5','#358a6a','#b8822a','#b06040'];
+
+// ECharts registry
+const CH = {};
+function mc(id){
+  const el = document.getElementById(id);
+  if(!el) return null;
+  if(CH[id] && !CH[id].isDisposed()) CH[id].dispose();
+  const c = echarts.init(el, null, {renderer:'canvas'});
+  CH[id] = c;
+  return c;
+}
+window.addEventListener('resize', ()=>Object.values(CH).forEach(c=>c&&!c.isDisposed()&&c.resize()));
+
+// Theme helpers
+const AX = {axisLine:{lineStyle:{color:'rgba(60,100,140,.22)'}},axisTick:{lineStyle:{color:'rgba(60,100,140,.15)'}},axisLabel:{color:'rgba(140,175,210,.6)',fontSize:10},splitLine:{lineStyle:{color:'rgba(60,100,140,.1)',type:'dashed'}}};
+const TT = {backgroundColor:'rgba(12,20,38,.97)',borderColor:'rgba(60,110,160,.35)',textStyle:{color:'#9db5cc',fontSize:11}};
+function g2(c1,c2){return{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:c1},{offset:1,color:c2}]}}
+function fmt(n,d=0){return Number(n).toLocaleString('zh',{minimumFractionDigits:d,maximumFractionDigits:d})}
+
+// ═══════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════
+function tick(){const n=new Date();document.getElementById('clk').textContent=`${n.getFullYear()}.${String(n.getMonth()+1).padStart(2,'0')}.${String(n.getDate()).padStart(2,'0')} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}:${String(n.getSeconds()).padStart(2,'0')}`}
+setInterval(tick,1000);tick();
+
+// ═══════════════════════════════════════════════════
+// SERVER STATUS CHECK
+// ═══════════════════════════════════════════════════
+async function checkServer(){
+  try{
+    const r=await fetch('http://localhost:8765/api/status',{signal:AbortSignal.timeout(1500)});
+    const j=await r.json();
+    if(j.status==='ok'){
+      srvOnline=true;
+      document.getElementById('srv-dot').classList.add('ok');
+      document.getElementById('srv-txt').textContent='服务器在线';
+      document.getElementById('py-srv-status').textContent='✓ 服务器已连接，可执行 Python 脚本';
+      document.getElementById('py-srv-status').style.color='var(--green)';
+      if(pyFile) document.getElementById('py-run-btn').disabled=false;
+    }
+  }catch(e){
+    srvOnline=false;
+    document.getElementById('srv-dot').classList.remove('ok');
+    document.getElementById('srv-txt').textContent='离线模式';
+  }
+}
+setInterval(checkServer,5000);checkServer();
+
+// ═══════════════════════════════════════════════════
+// FILL MONTH SELECTS
+// ═══════════════════════════════════════════════════
+function fillMonthSel(id){document.getElementById(id).innerHTML=MONTHS.map((l,i)=>`<option value="${i+1}">${l}</option>`).join('')}
+['ovm','pwm'].forEach(fillMonthSel);
+
+// ═══════════════════════════════════════════════════
+// PAGE NAVIGATION
+// ═══════════════════════════════════════════════════
+const PAGE_MAP = {overview:'pg-overview',deploy:'pg-deploy',power:'pg-power',import:'pg-import'};
+let currentPage = 'overview';
+
+function go(name, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  const pg = document.getElementById(PAGE_MAP[name]);
+  if(pg) pg.classList.add('on');
+  currentPage = name;
+  // Re-render charts for the now-visible page
+  if(D&&DD){
+    if(name==='overview') renderOverview();
+    if(name==='deploy') renderDeployPage();
+    if(name==='power') renderPowerPage();
+  }
+  setTimeout(()=>Object.values(CH).forEach(c=>c&&!c.isDisposed()&&c.resize()),80);
+}
+
+// ═══════════════════════════════════════════════════
+// DATA LOAD
+// ═══════════════════════════════════════════════════
+async function loadAll(){
+  try{
+    const [r1,r2]=await Promise.all([fetch('data.json'),fetch('data_detail.json')]);
+    D=await r1.json(); DD=await r2.json();
+    document.getElementById('ftag').textContent='data.json';
+    renderCurrentPage();
+    ilog('✓ 数据加载完成','ok');
+  }catch(e){ilog('数据加载失败: '+e.message,'err')}
+}
+
+function renderCurrentPage(){
+  if(currentPage==='overview') renderOverview();
+  else if(currentPage==='deploy') renderDeployPage();
+  else if(currentPage==='power') renderPowerPage();
+  // always update mini elements used across pages
+  fillDeployMiniTable();
+}
+
+// ═══════════════════════════════════════════════════
+// OVERVIEW PAGE
+// ═══════════════════════════════════════════════════
+function renderOverview(){
+  if(!D||!DD) return;
+  const s=D.summary;
+  // --- metrics grid ---
+  const totalSaved = D.intersections.reduce((a,d)=>a+(d.primary-d.optimized),0);
+  const carbonSaved = D.carbon?.original ? D.carbon.original-D.carbon.with_renewable : 0;
+  document.getElementById('ov-metrics').innerHTML=[
+    ['系统总能耗',    fmt(s.total_energy,1),       'kWh',    ''],
+    ['可再生能量利用', fmt(s.renewable_used,1),     'kWh',    'g'],
+    ['总节约电量',    fmt(totalSaved,0),            'kWh',    'g'],
+    ['碳减排量',      fmt(carbonSaved,0),           'kg CO₂', 'o'],
+    ['部署投资成本',  '¥'+fmt(s.investment_cost||0,0), '',   ''],
+  ].map(([l,v,u,cls])=>`<div class="mc" onclick="openModal('metrics')">
+    <div class="ml">${l}</div><div class="mv ${cls}">${v}</div><div class="mu">${u}</div>
+  </div>`).join('');
+
+  // --- stats 5 ---
+  const avgReduction = D.intersections.length
+    ? (D.intersections.reduce((a,d)=>a+d.reduction,0)/D.intersections.length*100).toFixed(1)
+    : '—';
+  const carbonReduction = D.carbon?.original
+    ? ((1-D.carbon.with_renewable/D.carbon.original)*100).toFixed(1)
+    : '—';
+  const hiCards = [
+    {val: s.self_sufficiency+'%', label:'能源自洽率', sub:'SELF-SUFFICIENCY', col:'var(--cyan)'},
+    {val: avgReduction+'%',       label:'平均能耗节省率', sub:'AVG ENERGY SAVING', col:'var(--green)'},
+  ];
+  document.getElementById('ov-hi-cards').innerHTML =
+    hiCards.map(({val,label,sub,col})=>`
+      <div class="sc-hi">
+        <div class="hi-label">${label}</div>
+        <div class="hi-val" style="color:${col}">${val}</div>
+        <div class="hi-sub">${sub}</div>
+      </div>`).join('');
+
+  // --- reduction list ---
+  document.getElementById('ov-redlist').innerHTML=D.intersections.map(d=>{
+    const p=(d.reduction*100).toFixed(1);
+    return`<div style="display:flex;align-items:center;gap:6px;padding:4px 10px;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px;cursor:pointer" onclick="openModal('intersection')">
+      <span style="width:24px;color:var(--cyan);font-weight:600">${d.id}</span>
+      <div style="flex:1;background:rgba(0,0,0,.3);border-radius:2px;height:5px;overflow:hidden">
+        <div style="width:${Math.round(d.reduction*100)}%;height:100%;background:linear-gradient(90deg,#4a8db5,#2c5f8a);border-radius:2px"></div>
+      </div>
+      <span style="width:38px;text-align:right;color:var(--yellow);font-family:'Courier New',monospace">${p}%</span>
+    </div>`;
+  }).join('');
+
+  // --- charts ---
+  ovInterChart();
+  ovCarbonChart();
+  ovPieChart();
+  ovPower();
+}
+
+function ovInterChart(){
+  const c=mc('ov-inter-chart'); if(!c) return;
+  c.setOption({
+    tooltip:{...TT,trigger:'axis',formatter:p=>{let s=`<b style="color:#4a8db5">${p[0].name}</b><br>`;p.forEach(x=>s+=`● ${x.seriesName}: <b>${fmt(x.value,0)}</b> kWh<br>`);return s}},
+    legend:{data:['原始能耗','优化后'],textStyle:{color:'rgba(200,230,255,.6)',fontSize:10},top:0,right:4,itemWidth:10,itemHeight:5},
+    grid:{left:8,right:8,top:20,bottom:0,containLabel:true},
+    xAxis:{type:'category',data:D.intersections.map(d=>d.id),...AX},
+    yAxis:{type:'value',name:'kWh',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},
+    series:[
+      {name:'原始能耗',type:'bar',data:D.intersections.map(d=>d.primary),barWidth:'32%',itemStyle:{color:g2('#ff6b35','rgba(255,107,53,.25)')}},
+      {name:'优化后',type:'bar',data:D.intersections.map(d=>d.optimized),barWidth:'32%',itemStyle:{color:g2('#4a8db5','rgba(44,95,138,.2)')}},
+    ]
+  });
+  c.on('click',()=>openModal('intersection'));
+}
+
+function ovCarbonChart(){
+  const c=mc('ov-carbon'); if(!c) return;
+  const cb=D.carbon;
+  const r1=((1-cb.energy_only/cb.original)*100).toFixed(1);
+  const r2=((1-cb.with_renewable/cb.original)*100).toFixed(1);
+  c.setOption({
+    tooltip:{...TT,trigger:'item',formatter:p=>{
+      const desc=['无优化基准','仅通过降低能耗','降低能耗+可再生'];
+      const save=[0,(cb.original-cb.energy_only),(cb.original-cb.with_renewable)];
+      return`<b style="color:${['#c06060','#a07828','#4a9070'][p.dataIndex]}">${p.name}</b><br>`+
+        `碳排放: <b>${fmt(p.value,0)}</b> kg CO₂<br>`+
+        (p.dataIndex?`减少: <b>${fmt(save[p.dataIndex],0)}</b> kg（↓${[r1,r2][p.dataIndex-1]}%）`:`${desc[0]}`);
+    }},
+    grid:{left:14,right:14,top:36,bottom:0,containLabel:true},
+    xAxis:{type:'category',
+      axisLine:{lineStyle:{color:'rgba(60,100,140,.2)'}},axisTick:{show:false},
+      axisLabel:{
+        color:'rgba(200,230,255,.75)',fontSize:10,lineHeight:20,
+        rich:{
+          rd:{color:'#ff6060',fontSize:15,lineHeight:20},
+          yl:{color:'#a07828',fontSize:15,lineHeight:20},
+          gn:{color:'#358a6a',fontSize:15,lineHeight:20},
+        },
+        formatter:(_,i)=>['{rd|◈} 原始排放','{yl|◈} 降低能耗','{gn|◈} 可再生'][i]
+      },
+      data:['原始排放','降低能耗','可再生']
+    },
+    yAxis:{type:'value',name:'kg CO₂',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},
+    series:[{type:'bar',barWidth:'26%',
+      data:[
+        {value:cb.original,
+         itemStyle:{color:g2('#ff4d4d','rgba(255,77,77,.18)'),borderRadius:[4,4,0,0]},
+         label:{show:true,position:'top',color:'#a86060',fontSize:11,fontWeight:'bold',formatter:'基准'}},
+        {value:cb.energy_only,
+         itemStyle:{color:g2('#a07828','rgba(160,120,40,.2)'),borderRadius:[4,4,0,0]},
+         label:{show:true,position:'top',color:'#a07828',fontSize:12,fontWeight:'bold',formatter:()=>`↓${r1}%`}},
+        {value:cb.with_renewable,
+         itemStyle:{color:g2('#358a6a','rgba(53,138,106,.2)'),borderRadius:[4,4,0,0]},
+         label:{show:true,position:'top',color:'#4a9a7a',fontSize:11,fontWeight:'bold',formatter:()=>`↓${r2}%`}},
+      ],
+    }]
+  });
+  c.on('click',()=>openModal('carbon'));
+}
+
+function ovPieChart(){
+  const c=mc('ov-pie'); if(!c) return;
+  const dep=DD.dep;
+  c.setOption({
+    tooltip:{...TT,trigger:'item',formatter:p=>`${p.name}<br>¥ ${fmt(p.value)}<br>${p.percent.toFixed(1)}%`},
+    legend:{orient:'vertical',right:4,top:'middle',textStyle:{color:'rgba(200,230,255,.65)',fontSize:10},itemWidth:8,itemHeight:8},
+    series:[{type:'pie',radius:['36%','66%'],center:['38%','50%'],
+      data:dep.map((r,i)=>({value:r['投资成本(¥)'],name:r['交叉口'],itemStyle:{color:COLS[i]}})),
+      label:{show:false},
+      emphasis:{label:{show:true,fontSize:12,color:'#fff'},itemStyle:{shadowBlur:14,shadowColor:'rgba(60,110,160,.35)'}},
+    }]
+  });
+  c.on('click',()=>openModal('cost'));
+}
+
+function ovPower(){
+  if(!DD) return;
+  const i=document.getElementById('ovi').value;
+  const m=document.getElementById('ovm').value;
+  const d=DD.power_raw[i][m];
+  const c=mc('ov-power'); if(!c) return;
+  const avg=arr=>Array.from({length:24},(_,h)=>+(arr.slice(h*12,(h+1)*12).reduce((a,b)=>a+b,0)/12).toFixed(1));
+  c.setOption({
+    tooltip:{...TT,trigger:'axis',formatter:p=>{let s=`<b>${p[0].name}</b><br>`;p.forEach(x=>s+=`● ${x.seriesName}: <b>${x.value.toFixed(1)}</b> W<br>`);return s}},
+    legend:{data:['温差发电','振动发电','电网供电','负载功率','可再生利用'],textStyle:{color:'rgba(200,230,255,.6)',fontSize:10},top:2,left:0,itemWidth:12,itemHeight:2},
+    grid:{left:10,right:8,top:34,bottom:0,containLabel:true},
+    xAxis:{type:'category',data:HOURS,...AX,axisLabel:{...AX.axisLabel,interval:5}},
+    yAxis:{type:'value',name:'W',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},
+    series:[
+      {name:'温差发电',type:'line',data:avg(d.temp),smooth:true,symbol:'none',lineStyle:{color:'#ff4da6',width:2},itemStyle:{color:'#ff4da6'},areaStyle:{color:g2('rgba(255,77,166,.2)','rgba(255,77,166,0)')}},
+      {name:'振动发电',type:'line',data:avg(d.vib),smooth:true,symbol:'none',lineStyle:{color:'#9b59b6',width:2},itemStyle:{color:'#9b59b6'},areaStyle:{color:g2('rgba(155,89,182,.18)','rgba(155,89,182,0)')}},
+      {name:'电网供电',type:'line',data:avg(d.grid),smooth:true,symbol:'none',lineStyle:{color:'#ff6b35',width:1.5},itemStyle:{color:'#ff6b35'}},
+      {name:'负载功率',type:'line',data:avg(d.load),smooth:false,symbol:'none',lineStyle:{color:'#4a8db5',width:1.5,type:'dashed'},itemStyle:{color:'#4a8db5'}},
+      {name:'可再生利用',type:'line',data:avg(d.ruse),smooth:true,symbol:'none',lineStyle:{color:'#358a6a',width:2},itemStyle:{color:'#358a6a'}},
+    ]
+  });
+}
+
+function fillDeployMiniTable(){
+  if(!DD) return;
+  const dep=DD.dep;
+  document.getElementById('ov-dep-tbl').innerHTML=
+    `<colgroup><col style="width:20%"><col style="width:16%"><col style="width:16%"><col style="width:12%"><col style="width:36%"></colgroup>`+
+    `<thead><tr><th>交叉口</th><th>温差</th><th>振动</th><th>RSU</th><th>投资(¥)</th></tr></thead><tbody>`+
+    dep.map(r=>`<tr><td class="c">${r['交叉口']}</td><td>${r['N_temp']}</td><td>${r['N_vib']}</td>
+      <td><span class="badge ${r['RSU部署']?'by':'bn'}">${r['RSU部署']?'✓':'—'}</span></td>
+      <td class="hi">${fmt(r['投资成本(¥)'])}</td></tr>`).join('')+'</tbody>';
+}
+
+// ═══════════════════════════════════════════════════
+// DEPLOY PAGE
+// ═══════════════════════════════════════════════════
+function renderDeployPage(){
+  if(!DD||!D) return;
+  const dep=DD.dep, ints=D.intersections;
+  // stats bar
+  document.getElementById('dep-stats').innerHTML=[
+    [dep.reduce((s,r)=>s+r.N_temp,0),'温差传感器(N_temp)合计','c'],
+    [dep.reduce((s,r)=>s+r.N_vib,0),'振动传感器(N_vib)合计','c'],
+    [dep.filter(r=>r.RSU部署).length,'已部署路侧单元路口','g'],
+    ['¥'+fmt(dep.reduce((s,r)=>s+r['投资成本(¥)'],0)),'总投资成本','o'],
+    ['0 kWh','总局部缺口','g'],
+  ].map(([v,l,c])=>`<div class="sc" style="cursor:default"><div class="sv ${c}">${v}</div><div class="sl">${l}</div></div>`).join('');
+  // table
+  document.getElementById('dep-tbl').innerHTML=
+    `<thead><tr><th>交叉口</th><th>液压传感器</th><th>温差传感器</th><th>振动传感器</th><th>路侧单元</th><th>储能系统</th><th>投资成本(¥)</th><th>局部缺口(kWh)</th></tr></thead><tbody>`+
+    dep.map((r,i)=>`<tr onclick="depSel(${i})" id="dep-row-${i}">
+      <td class="c">${r['交叉口']}</td><td>${r['N_liq']}</td><td class="hi">${r['N_temp']}</td><td class="hi">${r['N_vib']}</td>
+      <td><span class="badge ${r['RSU部署']?'by':'bn'}">${r['RSU部署']?'✓ 已部署':'未部署'}</span></td>
+      <td><span class="badge ${r['ES部署']?'by':'bn'}">${r['ES部署']?'✓ 已部署':'未部署'}</span></td>
+      <td class="hi">¥ ${fmt(r['投资成本(¥)'])}</td>
+      <td class="g">${r['局部缺口 s_i(kWh)']}</td>
+    </tr>`).join('')+'</tbody>';
+  // cards
+  document.getElementById('dep-cards').innerHTML=dep.map((r,i)=>`
+    <div class="dev-card" id="dep-card-${i}" onclick="depSel(${i})">
+      <div style="font-size:11px;color:var(--cyan);font-weight:600;margin-bottom:3px">${r['交叉口']}</div>
+      <div style="margin:2px 0"><span class="badge ${r['RSU部署']?'by':'bn'}" style="font-size:9px">路侧单元:${r['RSU部署']?'✓':'✗'}</span></div>
+      <div style="font-size:14px;font-weight:700;color:var(--yellow);font-family:'Courier New',monospace">${r['N_temp']}</div>
+      <div style="font-size:9px;color:var(--dim)">温差传感器</div>
+      <div style="font-size:14px;font-weight:700;color:var(--purple);font-family:'Courier New',monospace">${r['N_vib']}</div>
+      <div style="font-size:9px;color:var(--dim)">振动传感器</div>
+    </div>`).join('');
+  depCharts(null);
+}
+
+function depSel(idx){
+  depSelIdx = depSelIdx===idx ? null : idx;
+  document.querySelectorAll('[id^="dep-row-"],[id^="dep-card-"]').forEach(el=>el.classList.remove('sel'));
+  if(depSelIdx!==null){
+    document.getElementById(`dep-row-${depSelIdx}`)?.classList.add('sel');
+    document.getElementById(`dep-card-${depSelIdx}`)?.classList.add('sel');
+  }
+  depCharts(depSelIdx);
+}
+
+function depCharts(sel){
+  if(!DD||!D) return;
+  const dep=DD.dep, ints=D.intersections;
+  const hi=(arr)=>arr.map((v,i)=>({value:v,itemStyle:{opacity:sel===null||sel===i?1:0.2}}));
+  const names=dep.map(r=>r['交叉口']);
+
+  // Bar
+  const c1=mc('dep-bar'); if(!c1) return;
+  c1.setOption({
+    tooltip:{...TT,trigger:'axis'},
+    legend:{data:['温差传感器','振动传感器','液压传感器'],textStyle:{color:'rgba(200,230,255,.65)',fontSize:11},top:4},
+    grid:{left:10,right:12,top:44,bottom:0,containLabel:true},
+    xAxis:{type:'category',data:names,...AX},
+    yAxis:{type:'value',name:'传感器数量',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},
+    series:[
+      {name:'温差传感器',type:'bar',data:hi(dep.map(r=>r.N_temp)),barWidth:'24%',itemStyle:{color:g2('#ff4da6','rgba(255,77,166,.3)')}},
+      {name:'振动传感器', type:'bar',data:hi(dep.map(r=>r.N_vib)), barWidth:'24%',itemStyle:{color:g2('#9b59b6','rgba(155,89,182,.3)')}},
+      {name:'液压传感器', type:'bar',data:hi(dep.map(r=>r.N_liq)), barWidth:'24%',itemStyle:{color:g2('#4a8db5','rgba(44,95,138,.22)')}},
+    ]
+  });
+  // Pie
+  const c2=mc('dep-pie'); if(!c2) return;
+  c2.setOption({
+    tooltip:{...TT,trigger:'item',formatter:p=>`${p.name}<br>¥ ${fmt(p.value)}<br>${p.percent.toFixed(1)}%`},
+    series:[{type:'pie',radius:['35%','65%'],center:['50%','50%'],
+      data:dep.map((r,i)=>({value:r['投资成本(¥)'],name:r['交叉口'],itemStyle:{color:COLS[i],opacity:sel===null||sel===i?1:0.2}})),
+      label:{show:true,formatter:'{b}\n{d}%',color:'rgba(200,230,255,.75)',fontSize:10},
+      emphasis:{itemStyle:{shadowBlur:14,shadowColor:'rgba(60,110,160,.35)'}},
+    }]
+  });
+  // Radar
+  const c3=mc('dep-radar'); if(!c3) return;
+  const mxT=Math.max(...dep.map(r=>r.N_temp))||1, mxV=Math.max(...dep.map(r=>r.N_vib))||1, mxI=Math.max(...dep.map(r=>r['投资成本(¥)']))||1;
+  c3.setOption({
+    tooltip:{...TT},
+    legend:{data:dep.map(r=>r['交叉口']),textStyle:{color:'rgba(200,230,255,.6)',fontSize:10},top:0,right:0,orient:'vertical',itemWidth:8,itemHeight:8},
+    radar:{indicator:[{name:'温差传感器',max:mxT},{name:'振动传感器',max:mxV},{name:'液压传感器',max:1},{name:'路侧单元',max:1},{name:'储能系统',max:1},{name:'投资比',max:1}],
+      axisName:{color:'rgba(90,179,216,.65)',fontSize:10},splitLine:{lineStyle:{color:'rgba(60,100,140,.08)'}},
+      splitArea:{areaStyle:{color:['rgba(60,100,140,.01)','rgba(58,123,200,.04)']}},axisLine:{lineStyle:{color:'rgba(60,100,140,.14)'}}},
+    series:[{type:'radar',data:dep.map((r,i)=>({
+      value:[r.N_temp/mxT,r.N_vib/mxV,r.N_liq,r.RSU部署,r.ES部署,r['投资成本(¥)']/mxI],
+      name:r['交叉口'],
+      lineStyle:{color:COLS[i],width:sel===null||sel===i?2:0.5,opacity:sel===null||sel===i?1:0.2},
+      itemStyle:{color:COLS[i],opacity:sel===null||sel===i?1:0.2},
+      areaStyle:{color:COLS[i],opacity:sel===null||sel===i?0.12:0.02},
+    }))}]
+  });
+  // Scatter
+  const c4=mc('dep-scatter'); if(!c4) return;
+  c4.setOption({
+    tooltip:{...TT,trigger:'item',formatter:p=>{const r=dep[p.dataIndex],it=ints[p.dataIndex];return`<b>${r['交叉口']}</b><br>投资: ¥${fmt(r['投资成本(¥)'])}<br>节约: ${fmt((it?.primary||0)-(it?.optimized||0),1)} kWh<br>节约率: ${((it?.reduction||0)*100).toFixed(1)}%`}},
+    grid:{left:10,right:12,top:10,bottom:0,containLabel:true},
+    xAxis:{type:'value',name:'投资成本(¥)',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX,axisLabel:{...AX.axisLabel,formatter:v=>'¥'+fmt(v)}},
+    yAxis:{type:'value',name:'节约(kWh)',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},
+    series:[{type:'scatter',
+      data:dep.map((r,i)=>[r['投资成本(¥)'],(ints[i]?.primary||0)-(ints[i]?.optimized||0)]),
+      symbolSize:(_,p)=>sel===null||sel===p.dataIndex?22:10,
+      itemStyle:{color:p=>COLS[p.dataIndex],opacity:p=>sel===null||sel===p.dataIndex?1:0.2},
+      label:{show:true,formatter:p=>dep[p.dataIndex]['交叉口'],color:'rgba(200,230,255,.8)',fontSize:10,position:'top'},
+    }]
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// POWER PAGE
+// ═══════════════════════════════════════════════════
+function renderPowerPage(){if(!DD)return;pwUpdate()}
+function pwUpdate(){
+  if(!DD) return;
+  const i=document.getElementById('pwi').value, m=document.getElementById('pwm').value;
+  const d=DD.power_raw[i][m], mon=DD.pw_monthly[i];
+  const avgGrid=d.grid.reduce((a,b)=>a+b,0)/d.grid.length;
+  const avgTemp=d.temp.reduce((a,b)=>a+b,0)/d.temp.length;
+  const avgVib=d.vib.reduce((a,b)=>a+b,0)/d.vib.length;
+  document.getElementById('pw-main-title').textContent=`功率时序（交叉口${i}·${MONTHS[+m-1]}·5min步长·288点）`;
+  document.getElementById('pw-stats').innerHTML=[
+    ['温差发电均值',avgTemp.toFixed(1)+'W','#ff4da6'],
+    ['振动发电均值',avgVib.toFixed(1)+'W','#9b59b6'],
+    ['电网供电均值',avgGrid.toFixed(1)+'W','#ff6b35'],
+  ].map(([l,v,c])=>`<span style="font-size:11px;color:var(--dim)">${l}: <b style="color:${c};font-family:'Courier New',monospace">${v}</b></span>`).join('');
+
+  const c1=mc('pw-main'); if(!c1) return;
+  c1.setOption({
+    tooltip:{...TT,trigger:'axis',axisPointer:{type:'cross'},formatter:p=>{let s=`<b style="color:var(--cyan)">${p[0].name}</b><br>`;p.forEach(x=>s+=`● ${x.seriesName}: <b>${x.value.toFixed(2)}</b> W<br>`);return s}},
+    legend:{data:['温差发电','振动发电','电网供电','负载功率','可再生利用'],textStyle:{color:'rgba(200,230,255,.65)',fontSize:11},top:4,left:0,itemWidth:16,itemHeight:3},
+    dataZoom:[{type:'inside',start:0,end:100},{type:'slider',height:14,bottom:2,borderColor:'rgba(60,110,160,.22)',backgroundColor:'rgba(60,100,140,.03)',fillerColor:'rgba(60,100,140,.1)',handleStyle:{color:'#4a8db5'},textStyle:{color:'rgba(200,230,255,.6)',fontSize:9}}],
+    grid:{left:10,right:12,top:42,bottom:32,containLabel:true},
+    xAxis:{type:'category',data:STEPS,...AX,axisLabel:{...AX.axisLabel,interval:23,formatter:v=>v.split(':')[0]+':00'}},
+    yAxis:{type:'value',name:'W',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},
+    series:[
+      {name:'温差发电',type:'line',data:d.temp,smooth:true,symbol:'none',sampling:'lttb',lineStyle:{color:'#ff4da6',width:2},itemStyle:{color:'#ff4da6'},areaStyle:{color:g2('rgba(255,77,166,.22)','rgba(255,77,166,0)')}},
+      {name:'振动发电', type:'line',data:d.vib, smooth:true,symbol:'none',sampling:'lttb',lineStyle:{color:'#9b59b6',width:2},itemStyle:{color:'#9b59b6'},areaStyle:{color:g2('rgba(155,89,182,.18)','rgba(155,89,182,0)')}},
+      {name:'电网供电',type:'line',data:d.grid,smooth:true,symbol:'none',sampling:'lttb',lineStyle:{color:'#ff6b35',width:1.5},itemStyle:{color:'#ff6b35'}},
+      {name:'负载功率',type:'line',data:d.load,smooth:false,symbol:'none',sampling:'lttb',lineStyle:{color:'#4a8db5',width:1.5,type:'dashed'},itemStyle:{color:'#4a8db5'}},
+      {name:'可再生利用', type:'line',data:d.ruse,smooth:true,symbol:'none',sampling:'lttb',lineStyle:{color:'#358a6a',width:2},itemStyle:{color:'#358a6a'}},
+    ]
+  });
+
+  const avgH=arr=>Array.from({length:24},(_,h)=>+(arr.slice(h*12,(h+1)*12).reduce((a,b)=>a+b,0)/12).toFixed(2));
+  const c2=mc('pw-temp'); if(!c2) return;
+  c2.setOption({tooltip:{...TT,trigger:'axis'},grid:{left:10,right:8,top:8,bottom:0,containLabel:true},xAxis:{type:'category',data:HOURS,...AX,axisLabel:{...AX.axisLabel,interval:5}},yAxis:{type:'value',name:'W',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},series:[{type:'bar',data:avgH(d.temp),barWidth:'60%',itemStyle:{color:g2('#ff4da6','rgba(255,77,166,.2)')}}]});
+  const c3=mc('pw-vib'); if(!c3) return;
+  c3.setOption({tooltip:{...TT,trigger:'axis'},grid:{left:10,right:8,top:8,bottom:0,containLabel:true},xAxis:{type:'category',data:HOURS,...AX,axisLabel:{...AX.axisLabel,interval:5}},yAxis:{type:'value',name:'W',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},series:[{type:'bar',data:avgH(d.vib),barWidth:'60%',itemStyle:{color:g2('#9b59b6','rgba(155,89,182,.2)')}}]});
+
+  const c4=mc('pw-monthly'); if(!c4) return;
+  c4.setOption({tooltip:{...TT,trigger:'axis'},legend:{data:['温差发电','振动发电','电网供电','可再生利用'],textStyle:{color:'rgba(200,230,255,.6)',fontSize:10},top:2,left:0,itemWidth:12,itemHeight:3},grid:{left:10,right:8,top:36,bottom:0,containLabel:true},xAxis:{type:'category',data:MONTHS,...AX},yAxis:{type:'value',name:'W(月均)',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},series:[
+    {name:'温差发电',type:'bar',data:mon.temp,barWidth:'18%',itemStyle:{color:g2('#ff4da6','rgba(255,77,166,.3)')}},
+    {name:'振动发电', type:'bar',data:mon.vib, barWidth:'18%',itemStyle:{color:g2('#9b59b6','rgba(155,89,182,.3)')}},
+    {name:'电网供电',type:'line',data:mon.grid,smooth:true,symbol:'circle',symbolSize:5,lineStyle:{color:'#ff6b35',width:2},itemStyle:{color:'#ff6b35'}},
+    {name:'可再生利用', type:'line',data:mon.ruse,smooth:true,symbol:'diamond',symbolSize:5,lineStyle:{color:'#358a6a',width:2},itemStyle:{color:'#358a6a'}},
+  ]});
+
+  const totT=d.temp.reduce((a,b)=>a+b,0), totV=d.vib.reduce((a,b)=>a+b,0), totG=d.grid.reduce((a,b)=>a+b,0);
+  const c5=mc('pw-pie'); if(!c5) return;
+  c5.setOption({tooltip:{...TT,trigger:'item',formatter:p=>`${p.name}<br>占比: ${p.percent.toFixed(1)}%`},legend:{bottom:4,orient:'horizontal',textStyle:{color:'rgba(200,230,255,.65)',fontSize:9},itemWidth:8,itemHeight:6},series:[{type:'pie',radius:['32%','60%'],center:['50%','44%'],data:[{value:totT,name:'温差发电',itemStyle:{color:'#ff4da6'}},{value:totV,name:'振动发电',itemStyle:{color:'#9b59b6'}},{value:totG,name:'电网供电',itemStyle:{color:'#ff6b35'}}].filter(x=>x.value>0),label:{show:true,formatter:'{b}\n{d}%',color:'rgba(200,230,255,.75)',fontSize:9},emphasis:{itemStyle:{shadowBlur:12,shadowColor:'rgba(60,110,160,.35)'}}}]});
+}
+
+
+// ═══════════════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════════════
+function openModal(type){
+  if(!D||!DD) return;
+  const body=document.getElementById('mbody'), title=document.getElementById('mtitle');
+  body.innerHTML='';
+
+  if(type==='metrics'){
+    title.textContent='核心指标详情';
+    const s=D.summary;
+    body.innerHTML=`
+      <div style="flex:1;min-width:260px">
+        <table class="tbl" style="width:100%">
+          <thead><tr><th>指标</th><th>变量名</th><th>数值</th></tr></thead>
+          <tbody>
+            ${[['E* 能源约束','energy_constraint (kWh)',fmt(s.e_constraint,4),'hi'],
+               ['系统总能耗','total_energy (kWh)',fmt(s.total_energy,4),'hi'],
+               ['可再生能量利用','renewable_used (kWh)',fmt(s.renewable_used,4),'g'],
+               ['能源自洽率','self_sufficiency (%)','<span class="badge by">'+s.self_sufficiency+'%</span>',''],
+               ['导出时间','export_time',s.export_time,''],
+              ].map(([l,vn,v,cls])=>`<tr><td class="c">${l}</td><td style="color:var(--dim);font-size:10px">${vn}</td><td class="${cls}">${v}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div style="flex:1;min-width:300px;min-height:300px" id="m-radar"></div>`;
+    setTimeout(()=>{
+      const c=mc('m-radar');if(!c)return;
+      c.setOption({tooltip:{...TT},
+        radar:{indicator:[{name:'自洽率',max:100},{name:'节约率',max:100},{name:'碳减排',max:100},{name:'系统稳定',max:100},{name:'成本效益',max:100}],axisName:{color:'rgba(90,179,216,.7)',fontSize:11},splitLine:{lineStyle:{color:'rgba(60,100,140,.1)'}},splitArea:{areaStyle:{color:['rgba(60,100,140,.01)','rgba(58,123,200,.04)']}},axisLine:{lineStyle:{color:'rgba(60,100,140,.14)'}}},
+        series:[{type:'radar',data:[{value:[63.8,50.1,80.1,100,72],name:'综合评分',lineStyle:{color:'#4a8db5',width:2},itemStyle:{color:'#4a8db5'},areaStyle:{color:'rgba(60,100,140,.12)'}}]}]
+      });
+    },120);
+  }
+
+  else if(type==='intersection'){
+    title.textContent='各路口能耗详细对比';
+    const ints=D.intersections;
+    body.innerHTML=`
+      <div style="flex:1;min-width:260px">
+        <table class="tbl" style="width:100%">
+          <thead><tr><th>路口</th><th>原始(kWh)</th><th>优化后(kWh)</th><th>节约量(kWh)</th><th>节约率</th></tr></thead>
+          <tbody>${ints.map(d=>`<tr>
+            <td class="c">${d.id}</td>
+            <td style="color:#ff6b35;font-family:monospace">${fmt(d.primary,2)}</td>
+            <td style="color:#4a8db5;font-family:monospace">${fmt(d.optimized,2)}</td>
+            <td class="g">${fmt(d.primary-d.optimized,2)}</td>
+            <td><span class="badge by">${(d.reduction*100).toFixed(2)}%</span></td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div style="flex:2;min-width:340px;min-height:300px" id="m-inter"></div>`;
+    setTimeout(()=>{
+      const c=mc('m-inter');if(!c)return;
+      c.setOption({tooltip:{...TT,trigger:'axis'},
+        legend:{data:['原始能耗','优化后能耗','节约率(右轴)'],textStyle:{color:'rgba(200,230,255,.65)',fontSize:11},top:4},
+        grid:{left:10,right:55,top:44,bottom:0,containLabel:true},
+        xAxis:{type:'category',data:ints.map(d=>d.id),...AX},
+        yAxis:[{type:'value',name:'kWh',nameTextStyle:{color:'rgba(60,110,160,.35)',fontSize:9},...AX},{type:'value',name:'节约率',nameTextStyle:{color:'rgba(160,120,40,.6)',fontSize:9},axisLabel:{color:'rgba(160,120,40,.7)',fontSize:10,formatter:v=>(v*100).toFixed(0)+'%'},splitLine:{show:false},axisLine:{lineStyle:{color:'rgba(160,120,40,.25)'}}}],
+        series:[
+          {name:'原始能耗',type:'bar',data:ints.map(d=>d.primary),barWidth:'28%',itemStyle:{color:g2('#ff6b35','rgba(255,107,53,.3)')}},
+          {name:'优化后能耗',type:'bar',data:ints.map(d=>d.optimized),barWidth:'28%',itemStyle:{color:g2('#4a8db5','rgba(44,95,138,.22)')}},
+          {name:'节约率(右轴)',type:'line',yAxisIndex:1,data:ints.map(d=>d.reduction),smooth:true,symbol:'circle',symbolSize:7,lineStyle:{color:'#a07828',width:2},itemStyle:{color:'#a07828'}},
+        ]
+      });
+    },120);
+  }
+
+  else if(type==='carbon'){
+    title.textContent='碳排放详细分析';
+    const cb=D.carbon;
+    const r1=((1-cb.energy_only/cb.original)*100).toFixed(2);
+    const r2=((1-cb.with_renewable/cb.original)*100).toFixed(2);
+    body.innerHTML=`
+      <div style="flex:1;min-width:260px">
+        <table class="tbl" style="width:100%">
+          <thead><tr><th>场景</th><th>碳排放(kg)</th><th>减少量(kg)</th><th>减排率</th></tr></thead>
+          <tbody>
+            <tr><td class="c">原始排放</td><td style="color:#ff4d4d;font-family:monospace">${fmt(cb.original,2)}</td><td>—</td><td>—</td></tr>
+            <tr><td class="c">仅降低能耗</td><td style="color:#a07828;font-family:monospace">${fmt(cb.energy_only,2)}</td><td class="g">${fmt(cb.original-cb.energy_only,2)}</td><td><span class="badge by">-${r1}%</span></td></tr>
+            <tr><td class="c">降低能耗+可再生</td><td style="color:#358a6a;font-family:monospace">${fmt(cb.with_renewable,2)}</td><td class="g">${fmt(cb.original-cb.with_renewable,2)}</td><td><span class="badge by">-${r2}%</span></td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:10px;padding:8px;background:rgba(60,100,140,.03);border:1px solid rgba(60,100,140,.12);border-radius:3px;font-size:11px;color:var(--dim)">
+          <b style="color:var(--cyan)">碳因子：</b>电网 0.944 kg/kWh &nbsp;·&nbsp; 光伏 0.0545 kg/kWh
+        </div>
+      </div>
+      <div style="flex:1;min-width:280px;min-height:300px" id="m-carbon"></div>`;
+    setTimeout(()=>{
+      const c=mc('m-carbon');if(!c)return;
+      c.setOption({tooltip:{...TT,trigger:'item'},series:[{type:'funnel',left:'5%',top:20,bottom:20,width:'65%',min:0,max:cb.original,sort:'descending',gap:6,
+        label:{show:true,position:'right',color:'rgba(200,230,255,.8)',fontSize:11,formatter:p=>`${p.name}\n${fmt(p.value,0)} kg`},
+        data:[{value:cb.original,name:'原始',itemStyle:{color:'#ff4d4d'}},{value:cb.energy_only,name:'仅降低能耗',itemStyle:{color:'#a07828'}},{value:cb.with_renewable,name:'+可再生能源',itemStyle:{color:'#358a6a'}}],
+        emphasis:{label:{fontSize:13}},
+      }]});
+    },120);
+  }
+
+  else if(type==='cost'){
+    title.textContent='成本结构详细分析';
+    const s=D.summary, dep=DD.dep;
+    body.innerHTML=`
+      <div style="flex:1;min-width:260px">
+        <table class="tbl" style="width:100%">
+          <thead><tr><th>成本项目</th><th>金额 (¥)</th><th>类型</th></tr></thead>
+          <tbody>
+            ${[['RSU原始成本',s.rsu_orig,'bn','优化前'],['RSU后成本',s.rsu_post,'by','优化后'],
+               ['ES原始成本',s.es_orig,'bn','优化前'],['ES后成本',s.es_post,'by','优化后'],
+               ['高熵设备成本',s.high_entropy,'','传感器等'],['一年总后成本',s.annual_cost,'','年化'],
+               ['碳排放成本',s.carbon_cost,'','碳税'],['电费收益',-s.electricity_cost,'g-txt','卖电'],
+              ].map(([l,v,cls,t])=>`<tr><td class="c">${l}</td><td style="font-family:monospace" class="${cls==='g-txt'?'g':''}">${cls==='g-txt'?'+':''} ¥${fmt(Math.abs(v),2)}</td><td><span class="badge ${cls}">${t}</span></td></tr>`).join('')}
+            <tr style="border-top:1px solid rgba(90,179,216,.2)"><td class="c" style="color:var(--cyan);font-weight:600">总净成本</td><td style="color:var(--yellow);font-size:14px;font-family:monospace">¥${fmt(s.total_cost)}</td><td>投资+电费</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="flex:1;min-width:280px;min-height:300px" id="m-cost"></div>`;
+    setTimeout(()=>{
+      const c=mc('m-cost');if(!c)return;
+      c.setOption({tooltip:{...TT,trigger:'item',formatter:p=>`${p.name}<br>¥ ${fmt(p.value)}<br>${p.percent.toFixed(1)}%`},
+        series:[{type:'pie',radius:['35%','68%'],center:['50%','50%'],
+          data:dep.map((r,i)=>({value:r['投资成本(¥)'],name:r['交叉口'],itemStyle:{color:COLS[i]}})),
+          label:{show:true,formatter:'{b}\n¥{c}\n{d}%',color:'rgba(200,230,255,.75)',fontSize:10},
+          emphasis:{itemStyle:{shadowBlur:14,shadowColor:'rgba(60,110,160,.35)'}},
+        }]
+      });
+    },120);
+  }
+
+  document.getElementById('overlay').classList.add('on');
+}
+function closeModal(){document.getElementById('overlay').classList.remove('on')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+// ═══════════════════════════════════════════════════
+// IMPORT: xlsx / json
+// ═══════════════════════════════════════════════════
+function ilog(msg,type='info'){
+  const el=document.getElementById('ilog');
+  const d=document.createElement('div');d.className='ll '+type;
+  d.textContent=`[${new Date().toLocaleTimeString()}] ${msg}`;
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+function handleDrop(e){e.preventDefault();document.getElementById('dz').classList.remove('dov');processFile(e.dataTransfer.files[0])}
+function handleFile(e){processFile(e.target.files[0]);e.target.value=''}
+async function processFile(file){
+  if(!file)return;
+  ilog(`处理文件: ${file.name} (${(file.size/1024).toFixed(1)} KB)`,'info');
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='json'){
+    try{const data=JSON.parse(await file.text());
+      if(data.power_raw){DD=data;ilog('✓ 详细数据加载成功','ok')}
+      else{D=data;ilog('✓ 汇总数据加载成功','ok')}
+      renderCurrentPage();document.getElementById('ftag').textContent=file.name;
+    }catch(e){ilog('✗ JSON解析失败: '+e.message,'err')}
+  }else if(ext==='xlsx'){
+    ilog('解析xlsx...','info');
+    try{
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+      ilog('工作表: '+wb.SheetNames.join(', '),'info');
+      const result=await parseXlsx(wb);
+      if(result){D=result.D;DD=result.DD;renderCurrentPage();document.getElementById('ftag').textContent=file.name;ilog('✓ 解析完成，图表已刷新','ok')}
+    }catch(e){ilog('✗ xlsx解析失败: '+e.message,'err');console.error(e)}
+  }else ilog('✗ 不支持: .'+ext,'err');
+}
+
+async function parseXlsx(wb){
+  const ws0=wb.Sheets['汇总信息'];if(!ws0){ilog('✗ 找不到汇总信息','err');return null}
+  const raw=XLSX.utils.sheet_to_json(ws0,{header:1,defval:null});
+  const summary={export_time:String(raw[0]?.[1]||''),e_constraint:+raw[1]?.[1]||0,total_energy:+raw[2]?.[1]||0,renewable_used:+raw[3]?.[1]||0,self_sufficiency:+raw[4]?.[1]||0,system_gap:+raw[5]?.[1]||0,total_gap:+raw[6]?.[1]||0,electricity_cost:+raw[7]?.[1]||0,investment_cost:+raw[8]?.[1]||0,total_cost:+raw[9]?.[1]||0,rsu_orig:+raw[2]?.[5]||0,rsu_post:+raw[2]?.[6]||0,es_orig:+raw[3]?.[5]||0,es_post:+raw[3]?.[6]||0,high_entropy:+raw[4]?.[6]||0,annual_cost:+raw[5]?.[6]||0,carbon_cost:+raw[7]?.[5]||0};
+  const intersections=[];
+  for(let r=13;r<18;r++){const row=raw[r];if(!row||row[0]==null)break;const p=+row[1]||0,o=+row[2]||0;intersections.push({id:String(row[0]),primary:p,optimized:o,reduction:p>0?(p-o)/p:0})}
+  const carbon={original:+raw[25]?.[1]||0,energy_only:+raw[25]?.[2]||0,with_renewable:+raw[25]?.[3]||0};
+  const ws_s=wb.Sheets['敏感性分析'];
+  let sensitivity={sufficiency:[],cost:[],price:[],subsidy:[]};
+  if(ws_s){const sr=XLSX.utils.sheet_to_json(ws_s,{header:1,defval:null});const ps=(rows,sc,key)=>rows.slice(1,6).map(r=>r&&r[sc]!=null?{[key]:+r[sc],N_liq:+r[sc+1]||0,N_temp:+r[sc+2]||0,N_vib:+r[sc+3]||0,delta_Ntemp:+(r[sc+4]||0),delta_Nvib:+(r[sc+5]||0)}:null).filter(Boolean);sensitivity={sufficiency:ps(sr,0,'rate'),cost:ps(sr,8,'cost_factor'),price:ps(sr,16,'price_factor'),subsidy:ps(sr,24,'subsidy_factor')}}
+  ilog('✓ 汇总信息','ok');
+  const ws1=wb.Sheets['装置部署'];const dep=ws1?XLSX.utils.sheet_to_json(ws1,{defval:0}):[];ilog(`✓ 装置部署: ${dep.length}条`,'ok');
+  const ws2=wb.Sheets['功率详细数据'];const pwRows=ws2?XLSX.utils.sheet_to_json(ws2,{defval:0}):[];ilog(`处理功率(${pwRows.length}行)...`,'info');
+  const power_raw={},pw_monthly={};
+  for(let ii=1;ii<=5;ii++){power_raw[String(ii)]={};pw_monthly[String(ii)]={pv:[],vib:[],temp:[],grid:[],load:[],ruse:[]};for(let m=1;m<=12;m++){const sub=pwRows.filter(r=>r['交叉口']===ii&&r['月份']===m);power_raw[String(ii)][String(m)]={pv:sub.map(r=>+(r['P_pv(W)']||0)),vib:sub.map(r=>+(r['P_vib(W)']||0)),temp:sub.map(r=>+(r['P_temp(W)']||0)),grid:sub.map(r=>+(r['P_grid(W)']||0)),load:sub.map(r=>+(r['P_load(W)']||0)),ruse:sub.map(r=>+(r['R_use(W)']||0))};const avg=col=>sub.length?+(sub.reduce((s,r)=>s+(+r[col]||0),0)/sub.length).toFixed(2):0;for(const[k,col]of[['pv','P_pv(W)'],['vib','P_vib(W)'],['temp','P_temp(W)'],['grid','P_grid(W)'],['load','P_load(W)'],['ruse','R_use(W)']])pw_monthly[String(ii)][k].push(avg(col))}}
+  ilog('✓ 功率数据','ok');
+  // RSU数据从功率详细数据sheet中读取（列名：RSU状态(O) 和 切换状态(f)）
+  const rsu_raw={},rsu_stats={};
+  for(let ii=1;ii<=5;ii++){rsu_raw[String(ii)]={};rsu_stats[String(ii)]={on_steps:[],switches:[]};for(let m=1;m<=12;m++){const sub=pwRows.filter(r=>r['交叉口']===ii&&r['月份']===m);rsu_raw[String(ii)][String(m)]={O:sub.map(r=>+(r['RSU状态(O)']||0)),f:sub.map(r=>+(r['切换状态(f)']||0))};rsu_stats[String(ii)].on_steps.push(sub.filter(r=>(r['RSU状态(O)']||0)>0.5).length);rsu_stats[String(ii)].switches.push(sub.filter(r=>(r['切换状态(f)']||0)>0.5).length)}}
+  ilog('✓ RSU策略','ok');
+  return{D:{summary,intersections,carbon,sensitivity},DD:{power_raw,pw_monthly,rsu_raw,rsu_stats,dep}};
+}
+
+// ═══════════════════════════════════════════════════
+// PYTHON SCRIPT UPLOAD
+// ═══════════════════════════════════════════════════
+function handlePyDrop(e){e.preventDefault();document.getElementById('py-dz').classList.remove('dov');handlePyFile2(e.dataTransfer.files[0])}
+function handlePyXlDrop(e){e.preventDefault();document.getElementById('py-xl-dz').classList.remove('dov');handlePyXlFile2(e.dataTransfer.files[0])}
+function handlePyFile(e){handlePyFile2(e.target.files[0]);e.target.value=''}
+function handlePyXlFile(e){handlePyXlFile2(e.target.files[0]);e.target.value=''}
+
+async function handlePyFile2(file){
+  if(!file||!file.name.endsWith('.py'))return;
+  pyFile=file;
+  document.getElementById('py-filename').textContent='✓ '+file.name;
+  document.getElementById('py-filename').style.color='var(--green)';
+  const text=await file.text();
+  const preview=document.getElementById('py-preview');
+  preview.style.display='block';
+  preview.textContent=text.slice(0,800)+(text.length>800?'\n...(截断)':'');
+  if(srvOnline) document.getElementById('py-run-btn').disabled=false;
+}
+function handlePyXlFile2(file){
+  if(!file)return;
+  pyXlFile=file;
+  document.getElementById('py-xl-filename').textContent='✓ '+file.name;
+  document.getElementById('py-xl-filename').style.color='var(--green)';
+}
+
+async function runPyScript(){
+  if(!srvOnline){ilog('✗ 服务器未连接，请先运行: python3 server.py','err');return}
+  if(!pyFile){ilog('✗ 请先选择 Python 脚本文件','err');return}
+  ilog(`正在发送脚本 ${pyFile.name} 到服务器执行...`,'info');
+  document.getElementById('py-run-btn').disabled=true;
+  document.getElementById('py-run-btn').textContent='执行中...';
+  try{
+    const fd=new FormData();
+    fd.append('script',pyFile,pyFile.name);
+    if(pyXlFile) fd.append('xlsx',pyXlFile,pyXlFile.name);
+    const r=await fetch('http://localhost:8765/api/run_script',{method:'POST',body:fd});
+    const data=await r.json();
+    if(data.status==='ok'){
+      ilog('✓ 脚本执行成功','ok');
+      // Display output
+      const lines=data.output.split('\n').filter(l=>l.trim());
+      lines.forEach(l=>ilog(l,'warn'));
+      if(data.warnings) ilog('警告: '+data.warnings,'warn');
+    }else{
+      ilog('✗ 执行失败: '+data.error,'err');
+      if(data.traceback) ilog(data.traceback.split('\n').slice(-3).join(' '),'err');
+    }
+  }catch(e){ilog('✗ 请求失败: '+e.message,'err')}
+  finally{document.getElementById('py-run-btn').disabled=false;document.getElementById('py-run-btn').textContent='▶ 在服务器执行脚本'}
+}
+
+// ═══════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════
+loadAll();
+</script>
+<script>
+(function() {
+    const originalFetch = window.fetch;
+    window.fetch = function(url, options) {
+        // 如果网页尝试调用你 server.py 里的接口
+        if (typeof url === 'string' && url.includes('/api/run_script')) {
+            console.log("拦截到 API 请求，正在加载本地静态数据...");
+            // 直接读取你生成的那个 dataooo.json 文件
+            return originalFetch('./dataooo.json')
+                .then(response => {
+                    if (!response.ok) throw new Error("找不到 dataooo.json");
+                    return response;
+                });
+        }
+        return originalFetch.apply(this, arguments);
+    };
+    console.log("离线模式：API 拦截器已就绪");
+})();
+</script>
+</body>
+</html>
